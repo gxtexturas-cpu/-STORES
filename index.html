@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ᴺᵒˣ | Official Store Pro</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-database-compat.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+
+        :root { --red: #ff0000; --bg: #000; --card: #0a0a0a; --input: #111; --glow: rgba(255, 0, 0, 0.4); }
+        
+        body { background: var(--bg); color: #fff; font-family: 'Inter', sans-serif; margin: 0; padding: 0; overflow-x: hidden; }
+        #starCanvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; }
+
+        /* NAVEGACIÓN */
+        nav { display: flex; justify-content: space-around; background: rgba(0,0,0,0.8); backdrop-filter: blur(15px); padding: 20px 0; border-bottom: 1px solid #1a1a1a; position: sticky; top: 0; z-index: 100; }
+        nav a { color: #555; text-decoration: none; font-size: 10px; font-weight: 900; letter-spacing: 2px; transition: 0.3s; }
+        nav a.active { color: var(--red); text-shadow: 0 0 10px var(--red); }
+
+        .container { padding: 20px; max-width: 500px; margin: auto; }
+        section { display: none; animation: slideUp 0.5s ease-out; }
+        section.active { display: block; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* INICIO */
+        .hero { text-align: center; padding: 60px 20px; }
+        .hero h1 { font-size: 60px; margin: 0; font-weight: 900; letter-spacing: -2px; }
+        .hero p { color: #444; font-weight: 800; letter-spacing: 3px; margin-bottom: 30px; }
+
+        /* TIENDA GRID */
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px; }
+        .card { background: var(--card); border: 1px solid #1a1a1a; border-radius: 20px; overflow: hidden; position: relative; transition: 0.3s; }
+        .card img { width: 100%; height: 160px; object-fit: cover; }
+        .card-info { padding: 12px; }
+        .card-name { font-size: 13px; font-weight: 800; color: #eee; height: 32px; overflow: hidden; }
+        .card-price { color: var(--red); font-weight: 900; font-size: 15px; margin-top: 5px; }
+
+        /* SOCIAL MEDIA PREMIUM */
+        .social-card {
+            background: linear-gradient(145deg, #0d0d0d, #1a1a1a);
+            border: 1px solid #222;
+            border-radius: 20px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            text-decoration: none;
+            margin-bottom: 15px;
+            position: relative;
+            overflow: hidden;
+            transition: 0.3s;
+        }
+        .social-card:active { transform: scale(0.97); border-color: var(--red); }
+        .social-icon { width: 50px; height: 50px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; margin-right: 15px; }
+        .yt-style { background: #ff0000; box-shadow: 0 0 15px rgba(255,0,0,0.3); }
+        .wa-style { background: #25d366; box-shadow: 0 0 15px rgba(37,211,102,0.3); }
+        .social-text h3 { margin: 0; font-size: 16px; color: #fff; font-weight: 900; }
+        .social-text p { margin: 2px 0 0; font-size: 11px; color: #666; }
+        .social-card::after { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: linear-gradient(45deg, transparent, rgba(255,255,255,0.05), transparent); transform: rotate(45deg); transition: 0.5s; }
+        .social-card:hover::after { left: 100%; }
+
+        /* MODALES & ADMIN */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 1000; padding: 20px; box-sizing: border-box; overflow-y: auto; }
+        .modal-box { background: #080808; border: 1px solid #1a1a1a; padding: 25px; border-radius: 25px; max-width: 400px; margin: auto; }
+        input, textarea, select { width: 100%; padding: 15px; margin-bottom: 10px; background: #111; border: 1px solid #222; color: #fff; border-radius: 12px; font-size: 14px; box-sizing: border-box; outline: none; }
+        .btn-action { width: 100%; background: #fff; color: #000; padding: 18px; border: none; border-radius: 12px; font-weight: 900; cursor: pointer; transition: 0.2s; }
+        .btn-ia { background: linear-gradient(45deg, #6200ff, #ff0055); color: #fff; border: none; padding: 8px 15px; border-radius: 8px; font-size: 10px; font-weight: 900; margin-bottom: 10px; cursor: pointer; }
+
+        /* GESTIÓN DE BORRADO */
+        .admin-item { display: flex; justify-content: space-between; align-items: center; background: #111; padding: 12px; border-radius: 10px; margin-bottom: 8px; border-left: 3px solid var(--red); }
+        .admin-item span { font-size: 12px; font-weight: bold; }
+        .btn-del { background: var(--red); color: white; border: none; padding: 6px 12px; border-radius: 6px; font-size: 10px; font-weight: 900; cursor: pointer; }
+
+        /* DETALLE */
+        #detailView { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 500; display: none; overflow-y: auto; }
+        .video-box { width: 100%; aspect-ratio: 16/9; background: #000; border-bottom: 2px solid var(--red); }
+        video { width: 100%; height: 100%; object-fit: contain; }
+    </style>
+</head>
+<body>
+
+    <canvas id="starCanvas"></canvas>
+
+    <nav>
+        <a onclick="go('inicio', this)" class="active">INICIO</a>
+        <a onclick="go('tienda', this)">TIENDA</a>
+        <a onclick="go('social', this)">SOCIAL</a>
+    </nav>
+
+    <div class="container">
+        <section id="inicio" class="active">
+            <div class="hero">
+                <h1>ᴺᵒˣ <span style="color:var(--red)">STORE</span></h1>
+                <p>CHEATS & SCRIPTS PREMIUM</p>
+                <button onclick="go('tienda', document.querySelectorAll('nav a')[1])" class="btn-action" style="border-radius:50px; width:auto; padding:15px 40px;">EXPLORAR</button>
+            </div>
+        </section>
+
+        <section id="tienda">
+            <p onclick="showLogin()" style="text-align:center; font-size:9px; color:#1a1a1a; cursor:pointer; letter-spacing:3px;">PANEL DE CONTROL</p>
+            <div class="grid" id="catalogList"></div>
+        </section>
+
+        <section id="social">
+            <h2 style="text-align:center; letter-spacing:3px; font-size:14px; margin-bottom:30px;">COMUNIDAD <span style="color:var(--red)">NOX</span></h2>
+            
+            <a href="https://youtube.com/@gael_xits?si=Jq4jGx_h93GPOH9q" target="_blank" class="social-card">
+                <div class="social-icon yt-style"><i class="fab fa-youtube"></i></div>
+                <div class="social-text"><h3>YOUTUBE</h3><p>Gael Xit - Tutoriales y Clips</p></div>
+                <i class="fas fa-chevron-right" style="margin-left:auto; color:#333;"></i>
+            </a>
+
+            <a href="https://whatsapp.com/channel/0029Vb639Qn4tRrpGrvX2Q1N" target="_blank" class="social-card">
+                <div class="social-icon wa-style"><i class="fab fa-whatsapp"></i></div>
+                <div class="social-text"><h3>WHATSAPP</h3><p>Ventas y Soporte Oficial</p></div>
+                <i class="fas fa-chevron-right" style="margin-left:auto; color:#333;"></i>
+            </a>
+        </section>
+    </div>
+
+    <div id="adminPanel" class="modal">
+        <div class="modal-box">
+            <h2 id="adminTitle" style="color:var(--red); text-align:center; font-size:16px;">ADMIN PANEL</h2>
+            
+            <div style="border-bottom:1px solid #222; padding-bottom:15px; margin-bottom:15px;">
+                <input type="text" id="inName" placeholder="Nombre del Hack/Script">
+                <input type="text" id="inPrice" placeholder="Precio (Ej: $10 USD)">
+                <select id="inPhone">
+                    <option value="16785322780">GAEL</option>
+                    <option value="524381359522">BRYAN</option>
+                    <option value="573024571822">ALEX</option>
+                    <option value="573502358504">NARCO</option>
+                </select>
+                
+                <label style="font-size:10px; color:#666;">IMAGEN PRINCIPAL:</label>
+                <input type="file" id="inImg" accept="image/*">
+                
+                <label style="font-size:10px; color:var(--red);">VIDEO DEL HACK (OPCIONAL):</label>
+                <input type="file" id="inVid" accept="video/*">
+                
+                <button class="btn-ia" onclick="iaDesc()">✨ GENERAR DESCRIPCIÓN IA</button>
+                <textarea id="inDesc" placeholder="Detalles del producto..."></textarea>
+                
+                <button class="btn-action" id="btnSave" onclick="save()">SUBIR A LA NUBE</button>
+            </div>
+
+            <p style="font-size:11px; color:var(--red); font-weight:900;">GESTIONAR LO SUBIDO:</p>
+            <div id="adminDeleteList"></div>
+
+            <button class="btn-action" style="background:#1a1a1a; color:#fff; margin-top:20px;" onclick="logout()">LOGOUT</button>
+        </div>
+    </div>
+
+    <div id="loginModal" class="modal">
+        <div class="modal-box">
+            <h2 style="text-align:center; color:var(--red);">ACCESO ADM</h2>
+            <input type="email" id="logEmail" placeholder="Gmail">
+            <input type="password" id="logPass" placeholder="Clave">
+            <button class="btn-action" onclick="checkLogin()">ENTRAR</button>
+            <p onclick="closeModal('loginModal')" style="text-align:center; font-size:11px; margin-top:15px; color:#444;">CERRAR</p>
+        </div>
+    </div>
+
+    <div id="detailView">
+        <button style="position:fixed; top:20px; left:20px; z-index:100; background:rgba(255,0,0,0.8); color:white; border:none; padding:10px 20px; border-radius:30px; font-weight:900;" onclick="closeDetail()">ATRÁS</button>
+        <div id="videoArea" class="video-box"></div>
+        <div style="padding:25px;">
+            <h1 id="dtTitle" style="font-size:30px; margin:0;"></h1>
+            <div id="dtPrice" style="color:var(--red); font-size:24px; font-weight:900; margin:10px 0;"></div>
+            <p id="dtDesc" style="color:#888; line-height:1.6;"></p>
+            <a href="#" id="dtWA" style="background:var(--red); color:white; text-align:center; padding:20px; border-radius:15px; display:block; text-decoration:none; font-weight:900; margin-top:30px;">CONTACTAR VENDEDOR</a>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyDLzztcDaaVJnczeTVLBK5MgybXFusUhtM",
+            authDomain: "nox-cheats.firebaseapp.com",
+            databaseURL: "https://nox-cheats-default-rtdb.firebaseio.com",
+            projectId: "nox-cheats",
+            storageBucket: "nox-cheats.firebasestorage.app",
+            messagingSenderId: "644166518586",
+            appId: "1:644166518586:web:3e17a93d5504af4bbdf203"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        let db = [];
+        const ADMINS = [
+            { email: "gaelxit@gmail.com", pass: "FREEFIRE21", name: "GAEL", phone: "16785322780" },
+            { email: "Javidrfv@gmail.com", pass: "Freefiremax", name: "BRYAN" },
+            { email: "alexbaezperaltatendomoney@gmail.com", pass: "Marlon21z", name: "ALEX" },
+            { email: "Miguelalejandro@gmail.com", pass: "Narco xit nox", name: "NARCO" }
+        ];
+
+        function iaDesc() {
+            const n = document.getElementById('inName').value;
+            if(!n) return alert("Pon el nombre primero");
+            const d = document.getElementById('inDesc');
+            d.value = "Generando descripción épica...";
+            setTimeout(() => {
+                d.value = `🔥 NOX ${n.toUpperCase()} V12 🔥\n\nEl mejor rendimiento para tu juego. \n✅ Anti-Ban 100% Seguro\n✅ Optimizado para el nuevo parche\n✅ Instalación en 1 minuto. \n\n¡Domina la sala hoy mismo!`;
+            }, 800);
+        }
+
+        database.ref('productos').on('value', (snapshot) => {
+            db = [];
+            const delList = document.getElementById('adminDeleteList');
+            delList.innerHTML = '';
+            snapshot.forEach((child) => {
+                const item = { id: child.key, ...child.val() };
+                db.push(item);
+                delList.innerHTML += `
+                    <div class="admin-item">
+                        <span>${item.name}</span>
+                        <button class="btn-del" onclick="deleteProd('${item.id}')">BORRAR</button>
+                    </div>`;
+            });
+            render();
+        });
+
+        function showLogin() { document.getElementById('loginModal').style.display = 'block'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        function checkLogin() {
+            const e = document.getElementById('logEmail').value, p = document.getElementById('logPass').value;
+            const u = ADMINS.find(a => a.email === e && a.pass === p);
+            if(u) {
+                document.getElementById('adminTitle').innerText = "BIENVENIDO: " + u.name;
+                closeModal('loginModal');
+                document.getElementById('adminPanel').style.display = 'block';
+            } else { alert("Acceso denegado"); }
+        }
+
+        function logout() { closeModal('adminPanel'); }
+
+        async function save() {
+            const btn = document.getElementById('btnSave'), name = document.getElementById('inName').value;
+            const imgF = document.getElementById('inImg').files[0];
+            const vidF = document.getElementById('inVid').files[0]; 
+
+            if(!name || !imgF) return alert("Faltan datos");
+            btn.innerText = "SUBIENDO..."; btn.disabled = true;
+
+            const reader = (f) => new Promise(r => { const rd = new FileReader(); rd.readAsDataURL(f); rd.onload = () => r(rd.result); });
+            
+            const imgB64 = await reader(imgF);
+            let vidB64 = vidF ? await reader(vidF) : null; 
+
+            database.ref('productos').push({
+                name, price: document.getElementById('inPrice').value,
+                phone: document.getElementById('inPhone').value,
+                desc: document.getElementById('inDesc').value,
+                img: imgB64,
+                vid: vidB64 
+            }).then(() => {
+                btn.innerText = "SUBIR A LA NUBE"; btn.disabled = false;
+                alert("¡Publicado en la nube!");
+            });
+        }
+
+        function deleteProd(id) { if(confirm("¿Eliminar?")) database.ref('productos/' + id).remove(); }
+
+        function render() {
+            const list = document.getElementById('catalogList'); list.innerHTML = '';
+            db.forEach((item, i) => {
+                list.innerHTML += `<div class="card" onclick="openDet(${i})"><img src="${item.img}"><div class="card-info"><span class="card-name">${item.name}</span><div class="card-price">${item.price}</div></div></div>`;
+            });
+        }
+
+        function openDet(i) {
+            const p = db[i];
+            document.getElementById('dtTitle').innerText = p.name;
+            document.getElementById('dtPrice').innerText = p.price;
+            document.getElementById('dtDesc').innerText = p.desc || "Sin descripción.";
+            document.getElementById('videoArea').innerHTML = p.vid ? `<video src="${p.vid}" controls autoplay loop></video>` : `<img src="${p.img}" style="width:100%; height:100%; object-fit:cover;">`;
+            document.getElementById('dtWA').href = `https://wa.me/${p.phone}?text=Vengo+de+NoxStore,+quiero:+${p.name}`;
+            document.getElementById('detailView').style.display = 'block';
+        }
+
+        function closeDetail() { document.getElementById('detailView').style.display='none'; document.getElementById('videoArea').innerHTML=''; }
+        
+        function go(id, el) { 
+            document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if(el) el.classList.add('active');
+        }
+
+        const canvas = document.getElementById('starCanvas'); const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+        let s = []; for(let i=0; i<40; i++) s.push({x:Math.random()*canvas.width, y:Math.random()*canvas.height});
+        function anim() { ctx.clearRect(0,0,canvas.width,canvas.height); ctx.fillStyle = "red"; s.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, 1, 0, Math.PI*2); ctx.fill(); p.y += 0.4; if(p.y > canvas.height) p.y = 0; }); requestAnimationFrame(anim); }
+        anim();
+    </script>
+</body>
+</html>
